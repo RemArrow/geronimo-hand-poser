@@ -31,7 +31,7 @@
 
 using namespace gml;
 
-GML_PLUGIN("com.remarrow.handposer", "Hand Poser", "0.1.1");
+GML_PLUGIN("com.remarrow.handposer", "Hand Poser", "0.1.2");
 
 struct Vec3 { double x, y, z; };
 struct Rot3 { double pitch, yaw, roll; };
@@ -208,10 +208,12 @@ static Edit s_edit[2];  // 0 left, 1 right
 
 static Object Controller(bool left) {
     Object pawn = Pawn();
-    if (!pawn) return {};
+    // The startup map's DefaultPawn, the menu's spectator: no VR hands on those.
+    if (!pawn || !API->FindFunction(pawn.Struct(), "GetVRComponents")) return {};
     Params gv(pawn, "GetVRComponents");
     gv.Call();
-    return *(GUObject**)gv.Ptr(left ? "LeftController" : "RightController");
+    void* c = gv.Ptr(left ? "LeftController" : "RightController");
+    return c ? *(GUObject**)c : nullptr;
 }
 // The magazine (anything with a "HandSocket") a controller holds, if any.
 static Object HeldBy(Object ctrl) {
